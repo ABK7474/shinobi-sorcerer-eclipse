@@ -1,0 +1,21 @@
+# Python / venv
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Büyük ham veri & yeniden indirilebilir MediaPipe ağırlıkları
+data/samples/*.npy
+models/*.task
+models/*.tflite
+
+# Godot yerel import önbelleği ve geçici derlemeler
+godot3d/.godot/
+godot3d/build/
+
+# Ham chroma-key kaynakları (işlenmiş şeffaf PNG'ler repoda tutulur)
+assets/sprites/*_raw.jpg
+
+# Geçici dosyalar
+.DS_Store
+*.log

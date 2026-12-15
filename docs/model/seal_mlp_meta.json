@@ -1,0 +1,96 @@
+{
+  "classes": [
+    "bird",
+    "black_flash",
+    "boar",
+    "dog",
+    "dragon",
+    "hare",
+    "hollow_purple",
+    "horse",
+    "idle",
+    "infinite_void",
+    "kage_bunshin",
+    "malevolent_shrine",
+    "monkey",
+    "ox",
+    "ram",
+    "rasengan",
+    "rat",
+    "shinra_tensei",
+    "snake",
+    "tiger"
+  ],
+  "feature_dim": 235,
+  "num_layers": 3,
+  "activation": "relu",
+  "tensors": [
+    {
+      "name": "scaler_mean",
+      "shape": [
+        235
+      ],
+      "offset": 0,
+      "length": 235
+    },
+    {
+      "name": "scaler_scale",
+      "shape": [
+        235
+      ],
+      "offset": 235,
+      "length": 235
+    },
+    {
+      "name": "W0",
+      "shape": [
+        235,
+        256
+      ],
+      "offset": 470,
+      "length": 60160
+    },
+    {
+      "name": "b0",
+      "shape": [
+        256
+      ],
+      "offset": 60630,
+      "length": 256
+    },
+    {
+      "name": "W1",
+      "shape": [
+        256,
+        128
+      ],
+      "offset": 60886,
+      "length": 32768
+    },
+    {
+      "name": "b1",
+      "shape": [
+        128
+      ],
+      "offset": 93654,
+      "length": 128
+    },
+    {
+      "name": "W2",
+      "shape": [
+        128,
+        20
+      ],
+      "offset": 93782,
+      "length": 2560
+    },
+    {
+      "name": "b2",
+      "shape": [
+        20
+      ],
+      "offset": 96342,
+      "length": 20
+    }
+  ]
+}
