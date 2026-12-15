@@ -281,6 +281,13 @@ class Shinobi3DWebGame {
     $('ui-grimoire').classList.toggle('hidden', this.state !== 'GRIMOIRE');
     $('ui-result').classList.toggle('hidden', !['STAGE_CLEAR', 'VICTORY', 'GAME_OVER'].includes(this.state));
     $('btn-boss-swap').classList.toggle('hidden', !this.isTraining);
+    // Bağımsız PiP kamera: Savaşta üst-ortada, Menü/Alan Çarpışmasında sağ-üst köşede (asla display:none olmaz!)
+    const pip = $('pip-floating');
+    if (pip) {
+      pip.classList.toggle('corner', this.state !== 'FIGHTING');
+      pip.style.opacity = (this.state === 'GRIMOIRE' || this.state === 'CUTSCENE') ? '0.01' : '1';
+      pip.style.pointerEvents = (this.state === 'GRIMOIRE' || this.state === 'CUTSCENE') ? 'none' : 'auto';
+    }
   }
 
   enterTitle() {
@@ -972,6 +979,7 @@ class Shinobi3DWebGame {
     $('btn-grim-back').onclick = () => { this.state = this.prevGrimoire; this._syncScreens(); };
     $('btn-cam-title').onclick = () => this._toggleCamera();
     $('btn-cam-hud').onclick = () => this._toggleCamera();
+    $('pip-frame').onclick = () => this._toggleCamera();
     $('btn-sound').onclick = () => { this.audio.unlock(); this.audio.toggleMute(); };
     $('btn-book-hud').onclick = () => { this.prevGrimoire = 'FIGHTING'; this.state = 'GRIMOIRE'; this._syncScreens(); };
     $('btn-menu-hud').onclick = () => this.enterTitle();

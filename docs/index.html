@@ -96,15 +96,10 @@
         </div>
       </div>
 
-      <!-- Orta: Canlı PiP Kamera + Araçlar -->
-      <div class="pip-center">
-        <div class="pip-frame">
-          <video id="cam-video" playsinline muted class="hidden"></video>
-          <canvas id="pip-canvas" width="160" height="104"></canvas>
-          <div id="pip-badge" class="pip-badge">DOKUNMATİK MOD</div>
-        </div>
+      <!-- Orta: Araçlar (Canlı PiP Kamera bağımsız katmanda, menüde de çalışır!) -->
+      <div class="pip-center pip-spacer">
         <div class="pip-tools">
-          <button class="tiny-btn" id="btn-cam-hud">📷</button>
+          <button class="tiny-btn" id="btn-cam-hud">📷 KAMERA</button>
           <button class="tiny-btn" id="btn-sound">♪</button>
           <button class="tiny-btn" id="btn-book-hud">📖</button>
           <button class="tiny-btn hidden" id="btn-boss-swap">BOSS ▶</button>
@@ -140,6 +135,15 @@
 
     <!-- Alt Mobil Dokunmatik 14-Jutsu Paneli -->
     <div id="touch-deck" class="touch-deck"></div>
+  </div>
+
+  <!-- BAĞIMSIZ CANLI ÖN KAMERA PiP KATMANI (Asla display:none olmaz — iOS/Android/WebView garanti!) -->
+  <div id="pip-floating" class="pip-floating">
+    <div class="pip-frame" id="pip-frame">
+      <video id="cam-video" playsinline autoplay muted></video>
+      <canvas id="pip-canvas" width="160" height="104"></canvas>
+      <div id="pip-badge" class="pip-badge">📷 KAMERA AÇ (DOKUN)</div>
+    </div>
   </div>
 
   <!-- 4. ANİME SÜPER CUT-IN -->

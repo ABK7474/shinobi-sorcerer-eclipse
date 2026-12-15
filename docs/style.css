@@ -65,11 +65,15 @@ canvas { display: block; }
 .charge-wrap { margin-top: 2px; }
 .charge-lbl { font-size: 11px; color: #ffe15c; font-weight: 800; text-align: right; text-shadow: 0 1px 5px #000; }
 
-/* PiP Webcam */
-.pip-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pip-frame { position: relative; width: clamp(104px, 14vw, 164px); height: clamp(68px, 9.5vw, 108px); background: rgba(10, 14, 26, 0.86); border: 2px solid rgba(90, 185, 240, 0.85); border-radius: 8px; overflow: hidden; }
-#pip-canvas { width: 100%; height: 100%; object-fit: cover; }
-.pip-badge { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(6, 10, 20, 0.84); font-size: 10px; font-weight: 800; text-align: center; padding: 2px 3px; color: #7ef7bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Bağımsız Canlı Ön Kamera PiP Katmanı (Asla display:none olmaz!) */
+.pip-floating { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 22; pointer-events: auto; }
+.pip-floating.corner { left: auto; right: 12px; transform: none; }
+.pip-spacer { padding-top: clamp(78px, 10.6vw, 118px); }
+.pip-center { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: auto; }
+.pip-frame { position: relative; width: clamp(114px, 15vw, 174px); height: clamp(74px, 10vw, 114px); background: rgba(10, 14, 26, 0.88); border: 2px solid rgba(90, 185, 240, 0.85); border-radius: 8px; overflow: hidden; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+#cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#pip-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.pip-badge { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(6, 10, 20, 0.84); font-size: 10px; font-weight: 800; text-align: center; padding: 2px 3px; color: #7ef7bc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 3; }
 .pip-tools { display: flex; gap: 4px; }
 .tiny-btn { background: rgba(14, 20, 38, 0.88); border: 1.5px solid rgba(110, 175, 230, 0.7); color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 800; cursor: pointer; }
 .tiny-btn.active { border-color: #54f59f; color: #78ffba; }

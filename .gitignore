@@ -12,6 +12,9 @@ models/*.tflite
 # Godot yerel import önbelleği ve geçici derlemeler
 godot3d/.godot/
 godot3d/build/
+android-app/.gradle/
+android-app/app/build/
+android-app/app/src/main/assets/
 
 # Ham chroma-key kaynakları (işlenmiş şeffaf PNG'ler repoda tutulur)
 assets/sprites/*_raw.jpg
