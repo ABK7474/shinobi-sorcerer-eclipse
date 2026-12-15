@@ -1,14 +1,13 @@
-const CACHE = 'shinobi-eclipse-3d-v3';
+const CACHE = 'shinobi-live-ar-v4';
 const PRECACHE = [
   './',
   './index.html',
-  './style.css',
+  './live.css',
   './manifest.webmanifest',
   './js/features.js',
   './js/mlp.js',
   './js/audio.js',
-  './js/vision.js',
-  './js/game3d.js',
+  './js/live_ar.js',
   './model/seal_mlp_meta.json',
   './model/seal_mlp.bin',
 ];

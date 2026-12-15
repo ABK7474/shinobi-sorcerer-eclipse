@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SHINOBI &amp; SORCERER: ECLIPSE 3D</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Yükleme Ekranı -->
+  <div id="loading-screen" class="overlay center-col">
+    <div class="jp-sub">忍と呪術師 • 3D ARENA</div>
+    <h1 class="logo-main">SHINOBI &amp; SORCERER</h1>
+    <div class="logo-sub">E C L I P S E &nbsp; 3 D</div>
+    <p id="loading-text">Blender 3D modeller ve shaderlar yükleniyor...</p>
+  </div>
+
+  <!-- 1. ANA MENÜ -->
+  <div id="ui-title" class="overlay hidden">
+    <div class="title-header">
+      <div class="jp-sub">忍と呪術師 • NARUTO × JUJUTSU KAISEN 3D</div>
+      <h1 class="logo-main">SHINOBI &amp; SORCERER</h1>
+      <div class="logo-sub">E C L I P S E &nbsp; 3 D</div>
+    </div>
+    <div class="title-menu">
+      <button class="menu-btn primary" id="btn-story">
+        <strong>▶ HİKAYE MODU</strong>
+        <span>3 Bölüm • Gölge Vadisi'nden Sukuna'ya</span>
+      </button>
+      <button class="menu-btn" id="btn-training">
+        <strong>ANTRENMAN ARENASI</strong>
+        <span>Sınırsız Çakra • Tüm 14 Mührü 3D Dene</span>
+      </button>
+      <button class="menu-btn" id="btn-grimoire">
+        <strong>TEKNİK KİTABI (14 JUTSU)</strong>
+        <span>El Mührü Dizilimleri &amp; Taktikler</span>
+      </button>
+      <div class="menu-row">
+        <button class="pill-btn accent" id="btn-cam-title">📷 KAMERA EL MÜHRÜ AÇ</button>
+        <a class="pill-btn" href="https://github.com/ABK7474/shinobi-sorcerer-eclipse/releases/latest" target="_blank" rel="noopener">📦 ANDROID APK İNDİR</a>
+      </div>
+    </div>
+    <div class="title-footer" id="title-status">● DOKUNMATİK &amp; KAMERA EL MÜHRÜ HAZIR • [Ana Ekrana Ekle = Tam Ekran Uygulama]</div>
+  </div>
+
+  <!-- 2. HİKAYE DİYALOĞU -->
+  <div id="ui-cutscene" class="overlay hidden">
+    <div class="cut-top">
+      <div>
+        <div id="dlg-chap-title" class="chap-title">BÖLÜM I — GÖLGE VADİSİ</div>
+        <div id="dlg-chap-sub" class="chap-sub">Mühürlerin Uyanışı</div>
+      </div>
+      <button class="pill-btn danger" id="btn-skip-cut">GEÇ ▶▶</button>
+    </div>
+    <div class="dlg-box" id="dlg-box">
+      <img id="dlg-portrait" src="./assets/ui/hero_portrait.png" alt="Portre" />
+      <div class="dlg-body">
+        <div class="dlg-head">
+          <span id="dlg-name" class="dlg-name">RENJI</span>
+          <span id="dlg-role" class="dlg-role">Shinobi Büyücüsü</span>
+        </div>
+        <div id="dlg-text" class="dlg-text"></div>
+        <div id="dlg-hint" class="dlg-hint">Devam etmek için dokun ▶</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SAVAŞ HUD + CANLI PiP KAMERA + MOBİL DOKUNMATİK PANEL -->
+  <div id="ui-hud" class="overlay passthrough hidden">
+    <div class="hud-top">
+      <!-- Sol: Hero -->
+      <div class="fighter-hud left">
+        <img class="hud-portrait cyan" src="./assets/ui/hero_portrait.png" alt="Renji" />
+        <div class="bars-col">
+          <div class="hud-name-row"><span>RENJI</span><span id="hero-hp-txt" class="hp-num">100/100</span></div>
+          <div class="bar-track hp"><div id="hero-hp-fill" class="bar-fill green"></div></div>
+          <div class="bar-track sm"><div id="hero-ck-fill" class="bar-fill cyan"></div></div>
+          <div class="bar-track sm"><div id="hero-ult-fill" class="bar-fill gold"></div></div>
+          <div id="hero-ult-txt" class="hud-mini">ALAN %35</div>
+        </div>
+      </div>
+
+      <!-- Orta: Araçlar (Canlı PiP Kamera bağımsız katmanda, menüde de çalışır!) -->
+      <div class="pip-center pip-spacer">
+        <div class="pip-tools">
+          <button class="tiny-btn" id="btn-cam-hud">📷 KAMERA</button>
+          <button class="tiny-btn" id="btn-sound">♪</button>
+          <button class="tiny-btn" id="btn-book-hud">📖</button>
+          <button class="tiny-btn hidden" id="btn-boss-swap">BOSS ▶</button>
+          <button class="tiny-btn" id="btn-menu-hud">✕</button>
+        </div>
+      </div>
+
+      <!-- Sağ: Boss -->
+      <div class="fighter-hud right">
+        <div class="bars-col">
+          <div class="hud-name-row"><span id="boss-hp-txt" class="hp-num red">460/460</span><span id="boss-name-txt">KAGE NO SHISUI</span></div>
+          <div class="bar-track hp"><div id="boss-hp-fill" class="bar-fill red right-fill"></div></div>
+          <div id="boss-sub-txt" class="hud-mini right">暁の影・シスイ</div>
+          <div id="boss-status-txt" class="hud-mini cyan right"></div>
+          <div id="boss-charge-wrap" class="charge-wrap hidden">
+            <div class="charge-lbl">⚠ ŞARJ! CHIDORI / BLACK FLASH AT!</div>
+            <div class="bar-track sm"><div id="boss-charge-fill" class="bar-fill red"></div></div>
+          </div>
+        </div>
+        <img id="boss-portrait-hud" class="hud-portrait red" src="./assets/ui/boss_rogue_portrait.png" alt="Boss" />
+      </div>
+    </div>
+
+    <!-- Stil Derecesi -->
+    <div id="style-box" class="style-box hidden">
+      <div id="style-rank" class="style-rank">S</div>
+      <div id="style-sub" class="style-sub">SHINOBI</div>
+      <div id="style-combo" class="style-combo">4 HIT!</div>
+    </div>
+
+    <!-- Yüzen Hasar Yazıları -->
+    <div id="float-layer" class="float-layer"></div>
+
+    <!-- Alt Mobil Dokunmatik 14-Jutsu Paneli -->
+    <div id="touch-deck" class="touch-deck"></div>
+  </div>
+
+  <!-- BAĞIMSIZ CANLI ÖN KAMERA PiP KATMANI (Asla display:none olmaz — iOS/Android/WebView garanti!) -->
+  <div id="pip-floating" class="pip-floating">
+    <div class="pip-frame" id="pip-frame">
+      <video id="cam-video" playsinline autoplay muted></video>
+      <canvas id="pip-canvas" width="160" height="104"></canvas>
+      <div id="pip-badge" class="pip-badge">📷 KAMERA AÇ (DOKUN)</div>
+    </div>
+  </div>
+
+  <!-- 4. ANİME SÜPER CUT-IN -->
+  <div id="ui-cutin" class="overlay passthrough hidden">
+    <div class="letterbox top"></div>
+    <div class="cutin-band" id="cutin-band">
+      <img id="cutin-img" src="./assets/ui/hero_cutin.png" alt="Cut-in" />
+      <div class="cutin-labels">
+        <div id="cutin-kanji" class="cutin-kanji">虚式・茈</div>
+        <div id="cutin-title" class="cutin-title">HOLLOW PURPLE!</div>
+      </div>
+    </div>
+    <div class="letterbox bot"></div>
+  </div>
+
+  <!-- 5. 3D ALAN ÇARPIŞMASI -->
+  <div id="ui-clash" class="overlay hidden">
+    <div class="clash-header">
+      <div class="clash-title">領域の押し合い • 3D ALAN ÇARPIŞMASI!</div>
+      <div class="clash-bar">
+        <div id="clash-left" class="clash-fill-l"></div>
+        <div id="clash-right" class="clash-fill-r"></div>
+      </div>
+      <div class="clash-names">
+        <span class="cyan-txt">RENJI (SONSUZ BOŞLUK)</span>
+        <span class="red-txt">SUKUNA (KÖTÜCÜL TAPINAK)</span>
+      </div>
+    </div>
+    <button id="btn-clash-tap" class="clash-tap-btn">⚡ ALAN GÜCÜ — HIZLI DOKUN / ÜFLE / MÜHÜR ÖR! ⚡</button>
+  </div>
+
+  <!-- 6. TEKNİK KİTABI -->
+  <div id="ui-grimoire" class="overlay modal hidden">
+    <div class="grim-head">
+      <div>
+        <h2>TEKNİK KİTABI • 忍術・呪術図鑑 (14 TEKNİK)</h2>
+        <p>Ön kamerada el mühürlerini yap veya dokunmatik/klavye (1-0 / Q-R) ile kullan</p>
+      </div>
+      <button class="pill-btn accent" id="btn-grim-back">◀ GERİ DÖN</button>
+    </div>
+    <div id="grim-grid" class="grim-grid"></div>
+  </div>
+
+  <!-- 7. SONUÇ EKRANI -->
+  <div id="ui-result" class="overlay modal center-col hidden">
+    <div class="result-card">
+      <h2 id="res-title">ZAFER! • 完全勝利</h2>
+      <p id="res-sub"></p>
+      <div class="res-body">
+        <div class="res-grade-box">
+          <span>STİL DERECESİ</span>
+          <div id="res-grade" class="res-grade">S++</div>
+        </div>
+        <div id="res-stats" class="res-stats"></div>
+      </div>
+      <div class="res-actions">
+        <button class="pill-btn accent" id="btn-res-next">DEVAM ▶</button>
+        <button class="pill-btn" id="btn-res-menu">ANA MENÜ</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/game3d.js"></script>
+</body>
+</html>
