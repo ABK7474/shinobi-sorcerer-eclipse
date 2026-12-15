@@ -725,6 +725,17 @@ class Shinobi3DWebGame {
       this._tickClash(dt);
     }
 
+    // Menü ve Alan Çarpışmasında da canlı el mührü etiketini PiP altında göster!
+    if (this.vision.active && this.state !== 'FIGHTING') {
+      if (this.vision.combo.length > 0) {
+        $('pip-badge').textContent = this.vision.combo.map((s) => SEAL_TR[s] || s).join('→');
+      } else if (this.vision.currentSeal) {
+        $('pip-badge').textContent = `${SEAL_TR[this.vision.currentSeal] || this.vision.currentSeal} (${Math.round(this.vision.confidence * 100)}%)`;
+      } else {
+        $('pip-badge').textContent = this.vision.breathBlowing ? '🔥 ÜFLEME!' : 'KAMERA AKTİF (EL GÖSTER)';
+      }
+    }
+
     // Kamera yumuşatma & sarsıntı
     this.camera.position.lerp(this.camTargetPos, Math.min(1, dt * 7.5));
     if (this.camShake > 0.01) {

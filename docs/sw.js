@@ -1,4 +1,4 @@
-const CACHE = 'shinobi-eclipse-3d-v2';
+const CACHE = 'shinobi-eclipse-3d-v3';
 const PRECACHE = [
   './',
   './index.html',

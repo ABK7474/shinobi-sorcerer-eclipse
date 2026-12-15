@@ -1,8 +1,7 @@
 // Telefon Ön Kamerasında Gerçek Zamanlı MediaPipe HandLandmarker + 20 Sınıflı MLP + Mikrofon Üfleme Motoru
-// Mobil Safari/Chrome ve Android WebView uyumlu:
-//  1) getUserMedia() dokunma anında İLK İŞ olarak çağrılır (user-gesture süresi dolmaz!)
-//  2) <video> asla display:none yapılmaz, doğrudan PiP içinde görünür (iOS/Android kare çözme garantisi!)
-//  3) MediaPipe GPU başarısız olursa otomatik CPU (WASM) moduna geçer
+// Masaüstü PC (cv2.flip + 4:3 640x480) ile %100 BİREBİR geometri & el yuvası eşlemesi:
+//  - Her video karesi 320x240 (tam 4:3) ve yatay aynalanmış offscreen canvas'a merkez-kırpılarak çizilir
+//  - MediaPipe doğrudan bu aynalanmış 4:3 kareyi işler -> Sol/Sağ el etiketleri ve x/y oranları PC ile %100 AYNI!
 
 import { extractFeatures } from './features.js';
 import { SealMLP } from './mlp.js';
@@ -29,6 +28,9 @@ const HAND_CONNECTIONS = [
   [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17],
 ];
 
+const PROC_W = 320;
+const PROC_H = 240; // PC eğitim kamerasıyla birebir 4:3 oran!
+
 export class MobileVisionEngine {
   constructor({ videoEl, canvasEl, onJutsu, onStatus }) {
     this.videoEl = videoEl;
@@ -36,6 +38,12 @@ export class MobileVisionEngine {
     this.ctx2d = canvasEl.getContext('2d');
     this.onJutsu = onJutsu;
     this.onStatus = onStatus;
+
+    // 4:3 yatay aynalanmış işleme tamponu (cv2.flip(640x480, 1) eşdeğeri!)
+    this._procCanvas = document.createElement('canvas');
+    this._procCanvas.width = PROC_W;
+    this._procCanvas.height = PROC_H;
+    this._procCtx = this._procCanvas.getContext('2d', { willReadFrequently: true });
 
     this.active = false;
     this.starting = false;
@@ -71,20 +79,17 @@ export class MobileVisionEngine {
     this.starting = true;
 
     try {
-      // 0) Güvenli bağlam / API kontrolü
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Tarayıcı kamera API desteklemiyor (HTTPS gerekli)');
       }
 
-      // 1) DOKUNMA ANINDA İLK İŞ OLARAK KAMERAYI AÇ (Mobil tarayıcı izni anında gelsin!)
       this.onStatus?.('Kamera izni isteniyor...');
       try {
         this.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 360 } },
+          video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
           audio: true,
         });
       } catch (_audioErr) {
-        // Mikrofon reddedilirse sadece ön kamerayla devam et
         this.stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'user' } },
           audio: false,
@@ -99,12 +104,10 @@ export class MobileVisionEngine {
       this._setupMic(this.stream);
       this.onStatus?.('Kamera açık! Yapay zekâ yükleniyor...');
 
-      // 2) Kendi 20 sınıflı MLP el mührü modelimizi yükle (376 KB)
       if (!this.mlp) {
         this.mlp = await SealMLP.load('./model');
       }
 
-      // 3) MediaPipe HandLandmarker'ı yükle (önce GPU, mobil GPU hata verirse otomatik CPU WASM!)
       if (!this.landmarker) {
         const visionMod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
         const fileset = await visionMod.FilesetResolver.forVisionTasks(
@@ -142,7 +145,7 @@ export class MobileVisionEngine {
       this.starting = false;
       console.error('[MobileVision]', err);
       const msg = err?.name === 'NotAllowedError'
-        ? 'Kamera izni reddedildi! Tarayıcı ayarından izin ver.'
+        ? 'Kamera izni reddedildi! Ayarlardan izin ver.'
         : err?.name === 'NotFoundError'
           ? 'Ön kamera bulunamadı.'
           : `Kamera hatası: ${err?.message || err}`;
@@ -205,6 +208,27 @@ export class MobileVisionEngine {
     this.breathPower = Math.min(1, rms / 0.28);
   }
 
+  _drawMirrored4x3(vid) {
+    // Telefon 16:9 / 20:9 / dikey olsa bile PC 640x480 (4:3) gibi merkezden kırpıp yatay aynala!
+    const vw = vid.videoWidth;
+    const vh = vid.videoHeight;
+    const targetAspect = PROC_W / PROC_H; // 4/3
+    const srcAspect = vw / vh;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (srcAspect > targetAspect) {
+      sw = vh * targetAspect;
+      sx = (vw - sw) * 0.5;
+    } else {
+      sh = vw / targetAspect;
+      sy = (vh - sh) * 0.5;
+    }
+    const pctx = this._procCtx;
+    pctx.save();
+    pctx.scale(-1, 1);
+    pctx.drawImage(vid, sx, sy, sw, sh, -PROC_W, 0, PROC_W, PROC_H);
+    pctx.restore();
+  }
+
   _loop() {
     if (!this.active) return;
     this._rafId = requestAnimationFrame(() => this._loop());
@@ -213,39 +237,67 @@ export class MobileVisionEngine {
     const vid = this.videoEl;
     if (vid.readyState < 2 || vid.videoWidth === 0) return;
     const nowMs = performance.now();
-    // Mobilde 25 FPS el tespiti = 3D FPS'i korur + telefon ısınmaz!
-    if (vid.currentTime === this._lastVideoTime || nowMs - this._lastDetectMs < 38) return;
+    if (vid.currentTime === this._lastVideoTime || nowMs - this._lastDetectMs < 36) return;
     this._lastVideoTime = vid.currentTime;
     this._lastDetectMs = nowMs;
 
+    // 1) Aynalanmış 4:3 kareyi hazırla ve MediaPipe'a VER (PC cv2.flip(640x480, 1) ile %100 aynı!)
+    this._drawMirrored4x3(vid);
+
     let res;
     try {
-      res = this.landmarker.detectForVideo(vid, nowMs);
+      res = this.landmarker.detectForVideo(this._procCanvas, nowMs);
     } catch {
       return;
     }
 
+    // 2) PiP canvas üzerine aynalanmış 4:3 kare + el iskeletini birebir çiz!
     const cw = this.canvasEl.width, ch = this.canvasEl.height;
-    this.ctx2d.clearRect(0, 0, cw, ch);
+    this.ctx2d.drawImage(this._procCanvas, 0, 0, cw, ch);
 
-    let leftLm = null, rightLm = null;
+    // 3) shinobi/hand_tracker.py satır 116-144 ile %100 BİREBİR sol/sağ el ataması!
     const hands = res.landmarks || [];
     const handed = res.handedness || [];
+    const detected = [];
     for (let i = 0; i < hands.length; i++) {
-      const mirrored = hands[i].map((p) => [1.0 - p.x, p.y, p.z]);
-      const cat = handed[i]?.[0]?.categoryName || '';
-      if (cat === 'Left' && !leftLm) leftLm = mirrored;
-      else if (cat === 'Right' && !rightLm) rightLm = mirrored;
-      else if (!leftLm) leftLm = mirrored;
-      else if (!rightLm) rightLm = mirrored;
+      const arr = hands[i].map((p) => [p.x, p.y, p.z]);
+      const lbl = (handed[i]?.[0]?.categoryName || 'Right').toLowerCase();
+      detected.push({ lbl, arr });
+    }
 
-      this.ctx2d.strokeStyle = cat === 'Left' ? '#45e6ff' : '#ff5577';
+    let leftLm = null;
+    let rightLm = null;
+    if (detected.length === 1) {
+      if (detected[0].lbl === 'left') leftLm = detected[0].arr;
+      else rightLm = detected[0].arr;
+    } else if (detected.length >= 2) {
+      const a = detected[0], b = detected[1];
+      if (a.lbl !== b.lbl) {
+        if (a.lbl === 'left') { leftLm = a.arr; rightLm = b.arr; }
+        else { leftLm = b.arr; rightLm = a.arr; }
+      } else {
+        // İki el aynı etiketle gelirse bilek X koordinatına göre ayır (PC ile birebir!)
+        if (a.arr[0][0] <= b.arr[0][0]) { leftLm = a.arr; rightLm = b.arr; }
+        else { leftLm = b.arr; rightLm = a.arr; }
+      }
+    }
+
+    // İskelet çizimi (L = camgöbeği, R = turuncu)
+    for (const [lm, color] of [[leftLm, '#45e6ff'], [rightLm, '#ff9838']]) {
+      if (!lm) continue;
+      this.ctx2d.strokeStyle = color;
       this.ctx2d.lineWidth = 2.0;
       for (const [a, b] of HAND_CONNECTIONS) {
         this.ctx2d.beginPath();
-        this.ctx2d.moveTo(mirrored[a][0] * cw, mirrored[a][1] * ch);
-        this.ctx2d.lineTo(mirrored[b][0] * cw, mirrored[b][1] * ch);
+        this.ctx2d.moveTo(lm[a][0] * cw, lm[a][1] * ch);
+        this.ctx2d.lineTo(lm[b][0] * cw, lm[b][1] * ch);
         this.ctx2d.stroke();
+      }
+      this.ctx2d.fillStyle = '#ffffff';
+      for (const tip of [4, 8, 12, 16, 20]) {
+        this.ctx2d.beginPath();
+        this.ctx2d.arc(lm[tip][0] * cw, lm[tip][1] * ch, 2.5, 0, Math.PI * 2);
+        this.ctx2d.fill();
       }
     }
 
@@ -260,13 +312,14 @@ export class MobileVisionEngine {
       this.confidence = 0;
       this.committedSeal = null;
       this.stableCount = 0;
+      this.smoothBuf = [];
       return;
     }
 
     const feat = extractFeatures(leftLm, rightLm);
     const pred = this.mlp.predictProba(feat);
     this.smoothBuf.push(pred.probs);
-    if (this.smoothBuf.length > 4) this.smoothBuf.shift();
+    if (this.smoothBuf.length > 3) this.smoothBuf.shift();
 
     const avg = new Float32Array(pred.probs.length);
     for (const p of this.smoothBuf) {
@@ -280,7 +333,7 @@ export class MobileVisionEngine {
     const label = this.mlp.classes[bestIdx];
     this.confidence = bestP;
 
-    if (bestP >= 0.70 && label !== 'idle') {
+    if (bestP >= 0.62 && label !== 'idle') {
       this.currentSeal = label;
       if (label === this.lastLabel) {
         this.stableCount++;
@@ -300,7 +353,7 @@ export class MobileVisionEngine {
       this.currentSeal = null;
       this.lastLabel = null;
       this.stableCount = 0;
-      if (label === 'idle' && bestP >= 0.65) this.committedSeal = null;
+      if (label === 'idle' && bestP >= 0.58) this.committedSeal = null;
     }
   }
 
